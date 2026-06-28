@@ -261,7 +261,7 @@
     .btn-include { background: var(--green); color: #fff; }
 
     .photo-order {
-      position: absolute; top: 6px; left: 6px;
+      position: absolute; top: 6px; left: 32px;
       background: rgba(0,0,0,0.65);
       color: #fff;
       font-size: 10px;
@@ -269,6 +269,25 @@
       padding: 2px 6px;
       border-radius: 10px;
     }
+
+    .photo-checkbox {
+      position: absolute; top: 6px; left: 6px;
+      width: 18px; height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      z-index: 2;
+    }
+
+    #grid-toolbar .filter-pill {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      padding: 4px 10px;
+      border-radius: 14px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    #grid-toolbar .filter-pill .clear-filter { cursor: pointer; font-weight: 700; }
 
     .photo-caption-badge {
       position: absolute; bottom: 6px; left: 6px; right: 6px;
@@ -467,6 +486,8 @@
     <div class="topbar-sep"></div>
     <button class="pill-btn" id="btn-select-all">☑ Tout sélectionner</button>
     <button class="pill-btn" id="btn-exclude-all">✕ Tout exclure</button>
+    <button class="pill-btn" id="btn-save-project">💾 Sauvegarder le projet</button>
+    <button class="pill-btn" id="btn-load-project">📂 Ouvrir un projet</button>
     <button class="pill-btn primary" id="btn-export" disabled>⬇ Exporter config Remotion</button>
   </header>
 
@@ -481,6 +502,7 @@
   <main id="panel-center">
     <div id="grid-toolbar">
       <div class="grid-info" id="grid-info">Aucune photo chargée</div>
+      <div id="folder-filter-pill" style="display:none"></div>
       <button class="icon-btn" id="btn-zoom-in" title="Agrandir">⊞</button>
       <button class="icon-btn" id="btn-zoom-out" title="Réduire">⊟</button>
     </div>
@@ -616,6 +638,18 @@
           <span class="toggle-slider"></span>
         </label>
       </div>
+    </div>
+
+    <!-- Chemin des médias sur la VM Remotion -->
+    <div class="section">
+      <div class="section-title">Chemin des médias (VM Remotion)</div>
+      <div class="field">
+        <label>Racine des médias sur la VM</label>
+        <input type="text" id="param-media-root" placeholder="Ex: /mnt/photos ou D:\medias" />
+      </div>
+      <p style="font-size:11px;color:var(--text-3);line-height:1.5;margin-top:-4px;">
+        Si l'outil et Remotion ne tournent pas sur la même machine, indiquez ici le chemin (ou la variable d'environnement, ex: <code>{MEDIA_ROOT}</code>) où se trouvent les photos sur la VM. Les chemins exportés seront recalculés par rapport à cette racine au lieu du chemin local.
+      </p>
     </div>
 
     <!-- Format -->

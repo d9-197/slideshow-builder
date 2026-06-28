@@ -71,6 +71,38 @@ ipcMain.handle('read-folder-images', async (event, folderPath) => {
   }
 });
 
+// Sauvegarder la sélection/projet en cours dans un fichier JSON
+ipcMain.handle('save-project', async (event, projectData) => {
+  const result = await dialog.showSaveDialog(mainWindow, {
+    title: 'Enregistrer le projet',
+    defaultPath: 'slideshow-project.json',
+    filters: [{ name: 'Projet Slideshow Builder', extensions: ['json'] }]
+  });
+  if (result.canceled) return { success: false };
+  try {
+    fs.writeFileSync(result.filePath, JSON.stringify(projectData, null, 2), 'utf8');
+    return { success: true, path: result.filePath };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+// Charger un projet sauvegardé
+ipcMain.handle('load-project', async () => {
+  const result = await dialog.showOpenDialog(mainWindow, {
+    title: 'Ouvrir un projet',
+    properties: ['openFile'],
+    filters: [{ name: 'Projet Slideshow Builder', extensions: ['json'] }]
+  });
+  if (result.canceled) return { success: false };
+  try {
+    const content = fs.readFileSync(result.filePaths[0], 'utf8');
+    return { success: true, data: JSON.parse(content), path: result.filePaths[0] };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
 // Sélectionner le dossier de sortie et exporter le JSON
 ipcMain.handle('export-config', async (event, config) => {
   const result = await dialog.showSaveDialog(mainWindow, {
