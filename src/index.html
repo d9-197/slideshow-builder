@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Slideshow Builder</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg-0: #0f0f13;
+      --bg-1: #16161d;
+      --bg-2: #1e1e28;
+      --bg-3: #26263a;
+      --accent: #7c6aff;
+      --accent-dim: #3d3480;
+      --accent-glow: rgba(124,106,255,0.18);
+      --text-1: #e8e6f0;
+      --text-2: #9896b0;
+      --text-3: #5a5870;
+      --green: #4ade80;
+      --red: #f87171;
+      --orange: #fb923c;
+      --radius: 8px;
+      --radius-sm: 4px;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg-0);
+      color: var(--text-1);
+      font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      overflow: hidden;
+    }
+
+    /* ── Layout ── */
+    #app {
+      display: grid;
+      grid-template-rows: 52px 1fr;
+      grid-template-columns: 260px 1fr 300px;
+      height: 100vh;
+    }
+
+    /* ── Topbar ── */
+    #topbar {
+      grid-column: 1 / -1;
+      background: var(--bg-1);
+      border-bottom: 1px solid var(--bg-3);
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      gap: 16px;
+      -webkit-app-region: drag;
+    }
+    #topbar * { -webkit-app-region: no-drag; }
+
+    .logo {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-1);
+      letter-spacing: -0.3px;
+    }
+    .logo span { color: var(--accent); }
+
+    .topbar-sep { flex: 1; }
+
+    .pill-btn {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--bg-3);
+      border: 1px solid rgba(255,255,255,0.07);
+      color: var(--text-1);
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .pill-btn:hover { background: var(--bg-3); border-color: var(--accent); }
+    .pill-btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .pill-btn.primary:hover { background: #9480ff; }
+    .pill-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    /* ── Left panel ── */
+    #panel-left {
+      background: var(--bg-1);
+      border-right: 1px solid var(--bg-3);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel-header {
+      padding: 14px 16px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-3);
+      border-bottom: 1px solid var(--bg-3);
+    }
+
+    #folder-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+
+    .folder-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      color: var(--text-2);
+      transition: background 0.1s, color 0.1s;
+    }
+    .folder-item:hover { background: var(--bg-2); color: var(--text-1); }
+    .folder-item.active { background: var(--accent-glow); color: var(--accent); }
+    .folder-item .folder-icon { font-size: 15px; flex-shrink: 0; }
+    .folder-item .folder-name { flex: 1; truncate: ellipsis; overflow: hidden; white-space: nowrap; }
+    .folder-item .folder-count {
+      font-size: 10px;
+      background: var(--bg-3);
+      padding: 1px 6px;
+      border-radius: 10px;
+      color: var(--text-3);
+      flex-shrink: 0;
+    }
+    .folder-item .remove-folder {
+      opacity: 0;
+      font-size: 15px;
+      color: var(--red);
+      flex-shrink: 0;
+      transition: opacity 0.1s;
+    }
+    .folder-item:hover .remove-folder { opacity: 1; }
+
+    #add-folder-btn {
+      margin: 8px;
+      padding: 9px;
+      background: transparent;
+      border: 1px dashed var(--bg-3);
+      border-radius: var(--radius);
+      color: var(--text-3);
+      cursor: pointer;
+      text-align: center;
+      font-size: 12px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    #add-folder-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Center: photo grid ── */
+    #panel-center {
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      background: var(--bg-0);
+    }
+
+    #grid-toolbar {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--bg-3);
+      background: var(--bg-1);
+    }
+
+    .grid-info { color: var(--text-2); font-size: 12px; flex: 1; }
+    .grid-info strong { color: var(--text-1); }
+
+    .icon-btn {
+      background: var(--bg-2);
+      border: 1px solid var(--bg-3);
+      color: var(--text-2);
+      padding: 5px 9px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.1s, color 0.1s;
+    }
+    .icon-btn:hover { background: var(--bg-3); color: var(--text-1); }
+
+    #photo-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      align-content: start;
+    }
+
+    #empty-state {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-3);
+      gap: 12px;
+    }
+    #empty-state .empty-icon { font-size: 48px; opacity: 0.4; }
+    #empty-state p { font-size: 13px; text-align: center; max-width: 220px; line-height: 1.6; }
+
+    .photo-card {
+      position: relative;
+      aspect-ratio: 4/3;
+      border-radius: var(--radius);
+      overflow: hidden;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: border-color 0.15s, transform 0.15s;
+      background: var(--bg-2);
+    }
+    .photo-card:hover { transform: scale(1.02); }
+    .photo-card.excluded { opacity: 0.3; }
+    .photo-card.excluded .photo-overlay { background: rgba(248,113,113,0.25); }
+    .photo-card.selected { border-color: var(--accent); }
+    .photo-card.drag-over { border-color: var(--orange); }
+
+    .photo-card img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    .photo-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%);
+      transition: background 0.15s;
+    }
+    .photo-card:hover .photo-overlay { background: linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.1) 50%); }
+
+    .photo-actions {
+      position: absolute; top: 6px; right: 6px;
+      display: flex; gap: 4px;
+      opacity: 0; transition: opacity 0.15s;
+    }
+    .photo-card:hover .photo-actions { opacity: 1; }
+
+    .photo-action-btn {
+      width: 26px; height: 26px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px;
+      transition: transform 0.1s;
+    }
+    .photo-action-btn:hover { transform: scale(1.15); }
+    .btn-exclude { background: var(--red); color: #fff; }
+    .btn-include { background: var(--green); color: #fff; }
+
+    .photo-order {
+      position: absolute; top: 6px; left: 6px;
+      background: rgba(0,0,0,0.65);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 10px;
+    }
+
+    .photo-caption-badge {
+      position: absolute; bottom: 6px; left: 6px; right: 6px;
+      background: rgba(124,106,255,0.85);
+      color: #fff;
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* ── Right panel ── */
+    #panel-right {
+      background: var(--bg-1);
+      border-left: 1px solid var(--bg-3);
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+    }
+
+    .section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--bg-3);
+    }
+    .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1.2px;
+      color: var(--text-3);
+      margin-bottom: 12px;
+    }
+
+    .field { margin-bottom: 12px; }
+    .field label {
+      display: block;
+      font-size: 11px;
+      color: var(--text-2);
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    .field input[type=text],
+    .field input[type=number],
+    .field select,
+    .field textarea {
+      width: 100%;
+      background: var(--bg-0);
+      border: 1px solid var(--bg-3);
+      border-radius: var(--radius-sm);
+      color: var(--text-1);
+      padding: 7px 10px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: border-color 0.15s;
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    .field textarea { resize: vertical; min-height: 60px; }
+    .field select option { background: var(--bg-1); }
+
+    .range-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .range-row input[type=range] {
+      flex: 1;
+      accent-color: var(--accent);
+    }
+    .range-val {
+      font-size: 11px;
+      color: var(--text-2);
+      min-width: 36px;
+      text-align: right;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .toggle-label { font-size: 12px; color: var(--text-2); }
+
+    .toggle {
+      position: relative;
+      width: 36px; height: 20px;
+    }
+    .toggle input { opacity: 0; width: 0; height: 0; }
+    .toggle-slider {
+      position: absolute; inset: 0;
+      background: var(--bg-3);
+      border-radius: 20px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      left: 3px; top: 3px;
+      background: var(--text-2);
+      border-radius: 50%;
+      transition: transform 0.2s, background 0.2s;
+    }
+    .toggle input:checked + .toggle-slider { background: var(--accent); }
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(16px);
+      background: #fff;
+    }
+
+    /* Selected photo detail */
+    #selected-detail { display: none; }
+    #selected-detail.visible { display: block; }
+
+    .detail-thumb {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      border-radius: var(--radius);
+      margin-bottom: 12px;
+    }
+
+    /* Audio zone */
+    .audio-zone {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-0);
+      border: 1px solid var(--bg-3);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      cursor: pointer;
+      transition: border-color 0.15s;
+    }
+    .audio-zone:hover { border-color: var(--accent); }
+    .audio-icon { font-size: 20px; }
+    .audio-info { flex: 1; overflow: hidden; }
+    .audio-name { font-size: 12px; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .audio-hint { font-size: 10px; color: var(--text-3); }
+    .audio-remove { color: var(--red); font-size: 16px; cursor: pointer; }
+
+    /* Stats bar */
+    #stats-bar {
+      display: flex;
+      gap: 16px;
+      padding: 10px 16px;
+      background: var(--bg-0);
+      border-top: 1px solid var(--bg-3);
+    }
+    .stat { text-align: center; }
+    .stat-val { font-size: 18px; font-weight: 700; color: var(--text-1); }
+    .stat-label { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.8px; }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--bg-3);
+      color: var(--text-1);
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 12px;
+      border: 1px solid rgba(255,255,255,0.1);
+      opacity: 0;
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 100;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+    #toast.success { border-color: var(--green); }
+    #toast.error { border-color: var(--red); }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 4px; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <header id="topbar">
+    <div class="logo">Slideshow<span>Builder</span></div>
+    <div class="topbar-sep"></div>
+    <button class="pill-btn" id="btn-select-all">☑ Tout sélectionner</button>
+    <button class="pill-btn" id="btn-exclude-all">✕ Tout exclure</button>
+    <button class="pill-btn primary" id="btn-export" disabled>⬇ Exporter config Remotion</button>
+  </header>
+
+  <!-- LEFT: Dossiers -->
+  <aside id="panel-left">
+    <div class="panel-header">Dossiers sources</div>
+    <div id="folder-list"></div>
+    <button id="add-folder-btn">＋ Ajouter un dossier</button>
+  </aside>
+
+  <!-- CENTER: Grille photos -->
+  <main id="panel-center">
+    <div id="grid-toolbar">
+      <div class="grid-info" id="grid-info">Aucune photo chargée</div>
+      <button class="icon-btn" id="btn-zoom-in" title="Agrandir">⊞</button>
+      <button class="icon-btn" id="btn-zoom-out" title="Réduire">⊟</button>
+    </div>
+    <div id="photo-grid"></div>
+    <div id="empty-state">
+      <div class="empty-icon">🖼</div>
+      <p>Ajoutez un dossier de photos pour commencer</p>
+    </div>
+    <div id="stats-bar" style="display:none">
+      <div class="stat"><div class="stat-val" id="stat-total">0</div><div class="stat-label">Photos</div></div>
+      <div class="stat"><div class="stat-val" id="stat-included" style="color:var(--green)">0</div><div class="stat-label">Incluses</div></div>
+      <div class="stat"><div class="stat-val" id="stat-excluded" style="color:var(--red)">0</div><div class="stat-label">Exclues</div></div>
+      <div class="stat"><div class="stat-val" id="stat-duration">0s</div><div class="stat-label">Durée est.</div></div>
+    </div>
+  </main>
+
+  <!-- RIGHT: Paramètres -->
+  <aside id="panel-right">
+
+    <!-- Détail photo sélectionnée -->
+    <div id="selected-detail" class="section">
+      <div class="section-title">Photo sélectionnée</div>
+      <img id="detail-thumb" class="detail-thumb" src="" alt="" />
+      <div class="field">
+        <label>Titre / légende</label>
+        <input type="text" id="detail-caption" placeholder="Texte affiché sur la photo…" />
+      </div>
+      <div class="field">
+        <label>Position du texte</label>
+        <select id="detail-position">
+          <option value="bottom-left">En bas à gauche</option>
+          <option value="bottom-center">En bas au centre</option>
+          <option value="bottom-right">En bas à droite</option>
+          <option value="top-left">En haut à gauche</option>
+          <option value="center">Centre</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Durée d'affichage (secondes)</label>
+        <div class="range-row">
+          <input type="range" id="detail-duration" min="1" max="15" step="0.5" value="4" />
+          <span class="range-val" id="detail-duration-val">4s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Paramètres globaux -->
+    <div class="section">
+      <div class="section-title">Paramètres globaux</div>
+
+      <div class="field">
+        <label>Titre du diaporama</label>
+        <input type="text" id="param-title" placeholder="Ex: AmeXio Sud 2014–2024" />
+      </div>
+
+      <div class="field">
+        <label>Durée par défaut par photo (s)</label>
+        <div class="range-row">
+          <input type="range" id="param-default-duration" min="1" max="15" step="0.5" value="4" />
+          <span class="range-val" id="param-default-duration-val">4s</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Transition entre photos</label>
+        <select id="param-transition">
+          <option value="fade">Fondu enchaîné</option>
+          <option value="slide-left">Glissement gauche</option>
+          <option value="slide-up">Glissement haut</option>
+          <option value="zoom-in">Zoom entrant</option>
+          <option value="wipe">Volet</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Durée de transition (s)</label>
+        <div class="range-row">
+          <input type="range" id="param-trans-duration" min="0.2" max="2" step="0.1" value="0.6" />
+          <span class="range-val" id="param-trans-duration-val">0.6s</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ken Burns -->
+    <div class="section">
+      <div class="section-title">Effet Ken Burns</div>
+      <div class="toggle-row">
+        <span class="toggle-label">Activer le zoom/pan</span>
+        <label class="toggle">
+          <input type="checkbox" id="param-kenburns" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+      <div class="field">
+        <label>Intensité du zoom</label>
+        <div class="range-row">
+          <input type="range" id="param-kb-intensity" min="1.0" max="1.4" step="0.02" value="1.1" />
+          <span class="range-val" id="param-kb-intensity-val">1.1×</span>
+        </div>
+      </div>
+      <div class="field">
+        <label>Direction</label>
+        <select id="param-kb-direction">
+          <option value="random">Aléatoire</option>
+          <option value="in">Zoom avant</option>
+          <option value="out">Zoom arrière</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Musique -->
+    <div class="section">
+      <div class="section-title">Musique de fond</div>
+      <div class="audio-zone" id="audio-zone">
+        <span class="audio-icon">🎵</span>
+        <div class="audio-info">
+          <div class="audio-name" id="audio-name">Cliquer pour sélectionner…</div>
+          <div class="audio-hint">MP3, WAV, OGG, M4A</div>
+        </div>
+        <span class="audio-remove" id="audio-remove" style="display:none">✕</span>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>Volume (%)</label>
+        <div class="range-row">
+          <input type="range" id="param-volume" min="0" max="100" value="80" />
+          <span class="range-val" id="param-volume-val">80%</span>
+        </div>
+      </div>
+      <div class="toggle-row">
+        <span class="toggle-label">Fondu en fin de vidéo</span>
+        <label class="toggle">
+          <input type="checkbox" id="param-fadeout" checked />
+          <span class="toggle-slider"></span>
+        </label>
+      </div>
+    </div>
+
+    <!-- Format -->
+    <div class="section">
+      <div class="section-title">Format de sortie</div>
+      <div class="field">
+        <label>Résolution</label>
+        <select id="param-resolution">
+          <option value="1920x1080">1920×1080 (Full HD)</option>
+          <option value="1280x720">1280×720 (HD)</option>
+          <option value="3840x2160">3840×2160 (4K)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>FPS</label>
+        <select id="param-fps">
+          <option value="30">30 fps</option>
+          <option value="25">25 fps</option>
+          <option value="60">60 fps</option>
+        </select>
+      </div>
+    </div>
+
+  </aside>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="renderer.js"></script>
+</body>
+</html>

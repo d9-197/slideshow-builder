@@ -1,0 +1,41 @@
+# Dépendances
+node_modules/
+.pnp
+.pnp.js
+
+# Build Electron
+dist/
+out/
+build/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Variables d'environnement
+.env
+.env.local
+.env.*.local
+
+# Éditeurs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Fichiers générés par l'app
+slideshow.config.json
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache

@@ -1,0 +1,12 @@
+{
+  "name": "slideshow-builder",
+  "version": "1.0.0",
+  "description": "Outil de création de diaporamas pour Remotion",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^28.0.0"
+  }
+}
